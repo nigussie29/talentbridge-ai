@@ -103,6 +103,9 @@ from launch_service import (
 )
 
 
+from discovery import render_job_discovery
+
+
 skill_display_names = {
     "python_skill": "Python Skill",
     "math_skill": "Mathematics Skill",
@@ -199,7 +202,7 @@ def initialize_session_state():
 initialize_session_state()
 st.set_page_config(
     page_title="TalentBridge AI",
-    page_icon="🤖",
+    page_icon="🎯",
     layout="wide",
 )
 
@@ -238,16 +241,7 @@ def get_deployment_configuration_status():
 
 
 def login_screen():
-
-    st.markdown(
-        """
-        <div class="hero-box">
-            <h1>🔐 TalentBridge AI Login</h1>
-            <p>Please log in to access the career readiness platform.</p>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+    st.header("Your private workspace")
 
     try:
         auth_client = get_auth_client()
@@ -333,26 +327,21 @@ def logout_button():
             st.rerun()
 
 
-if not st.session_state.logged_in:
-    login_screen()
-    st.stop()
-
-logout_button()
 st.markdown(
     """
     <style>
     .main {
-        background-color: #020617;
+        background-color: #10182c;
     }
 
     .stApp {
-        background-color: #020617;
+        background-color: #10182c;
     }
 
     .block-container {
         padding-top: 2rem;
         padding-bottom: 2rem;
-        max-width: 1500px;
+        max-width: 1260px;
     }
 
     h1 {
@@ -402,8 +391,9 @@ st.markdown(
     }
 
     .hero-box {
-        background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #2563eb 100%);
-        padding: 32px;
+        background: radial-gradient(ellipse at top right, #176156 0%, transparent 55%), #151e38;
+        border: 1px solid #354661;
+        padding: clamp(1.5rem, 5vw, 4rem);
         border-radius: 20px;
         color: white;
         margin-bottom: 25px;
@@ -411,13 +401,30 @@ st.markdown(
 
     .hero-box h1 {
         color: white;
-        font-size: 42px;
+        font-size: clamp(2rem, 5vw, 3.65rem);
+        line-height: 1.08;
         margin-bottom: 10px;
     }
 
     .hero-box p {
         font-size: 18px;
-        color: #dbeafe;
+        color: #d5e1ee;
+        max-width: 46rem;
+    }
+
+
+    .brand-name {
+        display: block;
+        margin-bottom: 0.75rem;
+        color: #84e9d1;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+    }
+
+    [data-testid="stForm"] {
+        background: #172139;
+        border-color: #354661;
+        border-radius: 14px;
     }
 
     .skip-link {
@@ -544,163 +551,66 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.markdown(
-    """
-    <div class="hero-box">
-        <h1>🤖 TalentBridge AI</h1>
-        <p>
-        An AI-powered career readiness platform that connects job seekers,
-        recruiters, and training centers through resume-job matching,
-        skill confidence scoring, portfolio evidence, and interview readiness reports.
-        </p>
-    </div>
-    """,
-    unsafe_allow_html=True
-)
-
-col1, col2, col3 = st.columns(3)
-
-with col1:
+if not st.session_state.logged_in:
     st.markdown(
         """
-        <div class="product-card">
-            <small>For Job Seekers</small>
-            <h2>Close Skill Gaps</h2>
-            <p>
-            Compare your resume to real job descriptions, identify missing skills,
-            and follow a personalized learning path to become job-ready.
-            </p>
+        <div class="hero-box">
+            <span class="brand-name">TalentBridge AI</span>
+            <h1>Find roles. Understand your fit.</h1>
+            <p>Explore openings from employer job boards. Compare a role against your résumé
+            and see the evidence behind each required skill.</p>
         </div>
         """,
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
-
-with col2:
-    st.markdown(
-        """
-        <div class="product-card">
-            <small>For HR Teams</small>
-            <h2>Rank Candidate Fit</h2>
-            <p>
-            Screen multiple resumes, compare candidate readiness, and see which
-            skills are strongly proven versus weakly mentioned.
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True
+    search_tab, example_tab, account_tab = st.tabs(
+        ["Find jobs", "Try an example", "Sign in"]
     )
+    with search_tab:
+        render_job_discovery(signed_in=False)
+    with example_tab:
+        st.header("See how a résumé match works")
+        example_resume = (
+            "Built Power BI dashboards for monthly sales reporting. "
+            "Wrote SQL queries to reconcile invoice totals across three sources. "
+            "Skills: SQL, Power BI, Python."
+        )
+        example_job = (
+            "Required: SQL, Power BI, Python, and Excel.\n"
+            "Preferred: Git."
+        )
+        resume_col, job_col = st.columns(2)
+        with resume_col:
+            st.subheader("Sample résumé")
+            st.write(example_resume)
+        with job_col:
+            st.subheader("Sample job posting")
+            st.text(example_job)
+        requirements = classify_job_skills(example_job)
+        comparison = compare_resume_to_job(
+            analyze_resume_text(example_resume), requirements["required_skills"],
+        )
+        evidence = analyze_requirement_evidence_strength(
+            example_resume, example_job, requirements,
+        )
+        score = calculate_evidence_adjusted_requirement_score(evidence)
+        match_col, evidence_col = st.columns(2)
+        match_col.metric("Required skills matched", f'{comparison["match_score"]:g}%')
+        evidence_col.metric("Evidence-adjusted score", f'{score["score"]:g}%')
+        render_compact_skill_list(st, comparison["matched_skills"], "No required skills matched.")
+        st.write("**Missing required skills**")
+        render_compact_skill_list(st, comparison["missing_skills"], "All required skills matched.")
+        st.caption("A skill listed by name earns less evidence credit than a concrete example.")
+    with account_tab:
+        login_screen()
+    st.stop()
 
-with col3:
-    st.markdown(
-        """
-        <div class="product-card">
-            <small>For Training Centers</small>
-            <h2>Build Learning Paths</h2>
-            <p>
-            Turn missing skills into structured training plans, portfolio projects,
-            and measurable readiness improvement.
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+logout_button()
+st.title("TalentBridge AI")
+with st.expander("Find a live job to match", expanded=False):
+    render_job_discovery(signed_in=True)
 
-st.divider()
-st.markdown(
-    """
-    <div class="product-card">
-        <h2>Platform Feature Highlights</h2>
-        <p>
-        TalentBridge AI combines resume analysis, job matching, skill confidence,
-        portfolio proof, and HR screening into one career readiness system.
-        </p>
-    </div>
-    """,
-    unsafe_allow_html=True
-)
-
-feature_col1, feature_col2, feature_col3 = st.columns(3)
-
-with feature_col1:
-    st.markdown(
-        """
-        <div class="product-card">
-            <h3>Resume-Job Matching</h3>
-            <p>Compare resumes against job descriptions and calculate job readiness.</p>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-with feature_col2:
-    st.markdown(
-        """
-        <div class="product-card">
-            <h3>Skill Confidence Scoring</h3>
-            <p>Identify whether skills are strongly proven or only weakly mentioned.</p>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-with feature_col3:
-    st.markdown(
-        """
-        <div class="product-card">
-            <h3>HR Batch Screening</h3>
-            <p>Rank multiple candidates and generate recruiter-ready reports.</p>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-feature_col4, feature_col5, feature_col6 = st.columns(3)
-
-with feature_col4:
-    st.markdown(
-        """
-        <div class="product-card">
-            <h3>Proof-Based Readiness</h3>
-            <p>
-            Measure readiness using job match, semantic match, portfolio evidence,
-            and progress completion.
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-with feature_col5:
-    st.markdown(
-        """
-        <div class="product-card">
-            <h3>Personalized Learning Path</h3>
-            <p>
-            Turn missing skills into clear training steps, practice goals,
-            and portfolio project evidence.
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-with feature_col6:
-    st.markdown(
-        """
-        <div class="product-card">
-            <h3>Recruiter Reports</h3>
-            <p>
-            Generate professional candidate reports with strengths, gaps,
-            recommendations, and next steps.
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-# -----------------------------
-# Sidebar Controls
-# -----------------------------
-st.sidebar.header("TalentBridge Settings")
+st.sidebar.header("Workspace settings")
 
 if st.session_state.user_role == "Admin":
     user_mode = st.sidebar.selectbox(
@@ -742,12 +652,12 @@ else:
 
 tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(
     [
-        "📄 Resume & Job Match",
-        "📊 Career Readiness",
-        "🚀 Product Vision",
-        "💼 Business Case",
-        "🏢 HR Batch Screening",
-        "🧪 Beta Test Center",
+        "Résumé match",
+        "Career readiness",
+        "Product overview",
+        "Business case",
+        "HR batch review",
+        "Release testing",
     ]
 )
 
@@ -755,7 +665,7 @@ tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(
 # TAB 1: RESUME & JOB MATCH
 # ==================================================
 with tab1:
-    st.header("Resume & Job Description Matching")
+    st.header("Match a résumé to a job")
 
     if st.session_state.data_management_notice:
         st.success(st.session_state.data_management_notice)

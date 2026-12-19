@@ -12,6 +12,17 @@ https://github.com/nigussie29/talentbridge-ai
 
 ---
 
+## Find live jobs
+
+The public landing page searches the Greenhouse job boards for Cloudflare,
+Datadog, and GitLab. Filter titles, companies, and locations, then open the
+employer's application page. This catalog covers the listed employers.
+
+Job discovery and the fictional résumé example work without an account.
+Signed-in users can load an employer listing into the private résumé-match
+workspace. Search filters and résumé contents stay in TalentBridge. Only
+public board and listing identifiers are sent to Greenhouse.
+
 ## Project Overview
 
 TalentBridge AI is an AI-powered career readiness and training platform. It helps job seekers, HR teams, recruiters, training centers, students, teachers, career changers, and early-career professionals understand whether a candidate is ready for a target role.
