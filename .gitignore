@@ -4,6 +4,7 @@ __pycache__/
 *.pyd
 .env
 .streamlit/*
+!.streamlit/config.toml
 !.streamlit/secrets.toml.example
 .venv/
 venv/
